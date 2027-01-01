@@ -1,7 +1,7 @@
 # API
 
 ```@docs
-PureFLAC
+FLACCodec
 ```
 
 ## Exported
@@ -17,22 +17,22 @@ Audio
 AudioFormatError
 ```
 
-## Public, with the `PureFLAC.` prefix
+## Public, with the `FLACCodec.` prefix
 
 ```@docs
-PureFLAC.quantise
-PureFLAC.Report
-PureFLAC.AudioInfo
-PureFLAC.AudioReader
-PureFLAC.AudioWriter
-PureFLAC.Metadata
-PureFLAC.Tags
-PureFLAC.getall
-PureFLAC.Picture
-PureFLAC.CueSheet
-PureFLAC.CueTrack
-PureFLAC.CueIndex
-PureFLAC.SeekPoint
-PureFLAC.RawBlock
-PureFLAC.Problem
+FLACCodec.quantise
+FLACCodec.Report
+FLACCodec.AudioInfo
+FLACCodec.AudioReader
+FLACCodec.AudioWriter
+FLACCodec.Metadata
+FLACCodec.Tags
+FLACCodec.getall
+FLACCodec.Picture
+FLACCodec.CueSheet
+FLACCodec.CueTrack
+FLACCodec.CueIndex
+FLACCodec.SeekPoint
+FLACCodec.RawBlock
+FLACCodec.Problem
 ```

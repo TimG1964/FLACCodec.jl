@@ -1,9 +1,9 @@
-# Compare PureFLAC with libFLAC, and write docs/src/benchmarks.md. Run nothing else at the same time.
+# Compare FLACCodec with libFLAC, and write docs/src/benchmarks.md. Run nothing else at the same time.
 #     julia -t 4 bench/run.jl
 # Needs Julia 1.11 or later. The first run installs the packages in bench/Project.toml and fetches the corpus (CC0 files of the FLAC decoder testbench).
 using Pkg
 Pkg.activate(@__DIR__; io=devnull); Pkg.instantiate(; io=devnull)
-using PureFLAC, FLAC_jll, Random, Printf, FileIO, Dates
+using FLACCodec, FLAC_jll, Random, Printf, FileIO, Dates
 import FLAC
 include("../test/libflac.jl"); include("../test/fetch_official.jl")
 const ROUNDS = 7
@@ -37,18 +37,18 @@ function main()
     print(out, """
     # Benchmarks
 
-    Made by `julia -t 4 bench/run.jl` on $(today()). PureFLAC $(pkgversion(PureFLAC)), Julia $VERSION, libFLAC $(LibFLAC.version()) (`FLAC_jll` $(pkgversion(FLAC_jll))),
+    Made by `julia -t 4 bench/run.jl` on $(today()). FLACCodec $(pkgversion(FLACCodec)), Julia $VERSION, libFLAC $(LibFLAC.version()) (`FLAC_jll` $(pkgversion(FLAC_jll))),
     $(strip(Sys.cpu_info()[1].model)), $(Sys.CPU_THREADS) hardware threads, $(Sys.KERNEL).
 
     Both codecs run in one process, on one thread, from memory to memory, checking or storing the same CRCs and MD5. They take turns to go
-    first. Times are in milliseconds: the median of $ROUNDS runs, then the range. Below 1 in the last column means PureFLAC was faster.
+    first. Times are in milliseconds: the median of $ROUNDS runs, then the range. Below 1 in the last column means FLACCodec was faster.
     libFLAC is given samples already interleaved, as it needs; that is not counted. Compilation is left out, and given separately below. The music is the CC0 [FLAC decoder testbench](https://github.com/ietf-wg-cellar/flac-test-files).
 
     """)
     sizes = IOBuffer()
     for (name, files) in sets
         seconds = sum(size(x, 1) / r for (x, r, _) in files)
-        print(out, "## ", uppercasefirst(name), "\n\n", @sprintf("%d file%s, %.0f seconds, stereo.\n\n", length(files), length(files) == 1 ? "" : "s", seconds), "| | PureFLAC | libFLAC | Ratio |\n|---|---|---|---|\n")
+        print(out, "## ", uppercasefirst(name), "\n\n", @sprintf("%d file%s, %.0f seconds, stereo.\n\n", length(files), length(files) == 1 ? "" : "s", seconds), "| | FLACCodec | libFLAC | Ratio |\n|---|---|---|---|\n")
         flacs = [LibFLAC.encode(x, r, b; level=5) for (x, r, b) in files]; dims = [size(x) for (x, _, _) in files]
         a, b = race(() -> foreach(f -> read_audio(IOBuffer(f)), flacs), () -> foreach((f, d) -> LibFLAC.decode(f; frames=d[1], channels=d[2]), flacs, dims))
         print(out, row("Decode, with MD5", a, b))
@@ -69,10 +69,10 @@ function main()
         a, b = race(() -> for _ in 1:100; audio_info(IOBuffer(file)); end, () -> for _ in 1:100; LibFLAC.seeks(file, (), 2); end)
         print(out, row("Open 100 times and read the header", a, b), "\n")
     end
-    print(out, "## Size\n\nAs a percentage of the PCM.\n\n| | PureFLAC | libFLAC | Difference |\n|---|---|---|---|\n", String(take!(sizes)), "\n")
+    print(out, "## Size\n\nAs a percentage of the PCM.\n\n| | FLACCodec | libFLAC | Difference |\n|---|---|---|---|\n", String(take!(sizes)), "\n")
 
     threaded = VersionNumber(LibFLAC.version()) >= v"1.5"
-    print(out, "## Threads\n\nEncoding one minute at level 5. ", threaded ? "" : "This libFLAC has no threads: they came with 1.5. ", "Times as above.\n\n| Threads | PureFLAC | libFLAC | Ratio |\n|---|---|---|---|\n")
+    print(out, "## Threads\n\nEncoding one minute at level 5. ", threaded ? "" : "This libFLAC has no threads: they came with 1.5. ", "Times as above.\n\n| Threads | FLACCodec | libFLAC | Ratio |\n|---|---|---|---|\n")
     x = generated(60, 44100, 16); y = LibFLAC.interleave(x)
     for t in unique([1, 2, Threads.nthreads()])
         a, b = race(() -> encode(x, 44100, 16, 5; threads=t), () -> LibFLAC.encode_interleaved(y, 2, 44100, 16; level=5, threads=threaded ? t : 1))
@@ -93,13 +93,13 @@ function main()
         # In new processes, so that the peak and the compilation are seen.
         long = joinpath(dir, "long.flac"); create_audio(s -> foreach(_ -> write(s, x), 1:20), long; samplerate=44100, channels=2, bits=16)
         fresh(code) = readchomp(`$(Base.julia_cmd()) -t 1 --startup-file=no --project=$(@__DIR__) -e $code`)
-        stream(f) = "using PureFLAC; f() = open_audio(r -> (b = zeros(Int32, 4096, 2); while read!(r, b) > 0; end), raw\"$f\"); print(round(Int, Sys.maxrss() / 2^20), \" \"); f(); print(round(Int, Sys.maxrss() / 2^20))"
+        stream(f) = "using FLACCodec; f() = open_audio(r -> (b = zeros(Int32, 4096, 2); while read!(r, b) > 0; end), raw\"$f\"); print(round(Int, Sys.maxrss() / 2^20), \" \"); f(); print(round(Int, Sys.maxrss() / 2^20))"
         a, b = split(fresh(stream(p))), split(fresh(stream(long)))
-        first_ = split(fresh("t = @elapsed using PureFLAC; a = @elapsed read_audio(raw\"$p\"); b = @elapsed read_audio(raw\"$p\"); print(round(Int, 1000t), ' ', round(Int, 1000a), ' ', round(Int, 1000b))"))
+        first_ = split(fresh("t = @elapsed using FLACCodec; a = @elapsed read_audio(raw\"$p\"); b = @elapsed read_audio(raw\"$p\"); print(round(Int, 1000t), ' ', round(Int, 1000a), ' ', round(Int, 1000b))"))
         alloc = (read_audio(p); @allocated read_audio(p)) / sizeof(x)
         print(out, "- Streaming through 1 minute took the process from $(a[1]) to $(a[2]) MB at its peak; through 20 minutes, from $(b[1]) to $(b[2]) MB.\n",
             @sprintf("- `read_audio` allocated %.2f times the size of the samples it returned.\n", alloc),
-            "- In a new Julia process, `using PureFLAC` took $(first_[1]) ms, and the first `read_audio` of one minute $(first_[2]) ms. The second took $(first_[3]) ms.\n")
+            "- In a new Julia process, `using FLACCodec` took $(first_[1]) ms, and the first `read_audio` of one minute $(first_[2]) ms. The second took $(first_[3]) ms.\n")
     end
     text = String(take!(out)); write(joinpath(@__DIR__, "..", "docs", "src", "benchmarks.md"), text); print(text)
 end

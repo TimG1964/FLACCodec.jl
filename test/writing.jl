@@ -21,9 +21,9 @@
             io = IOBuffer(); create_audio(w -> write(w, y), io; samplerate=rate, channels=2, bits=24, format=:flac, frames)
             raw = take!(io); a = readbytes(raw); @test a.samples == y
             table = a.metadata.seektable; @test length(table) == 15 && issorted(table; by=p -> p.sample) && table[1].sample == 0
-            start = PureFLAC.FlacDecoder(PureFLAC.BitReader(IOBuffer(raw))).firstframe
+            start = FLACCodec.FlacDecoder(FLACCodec.BitReader(IOBuffer(raw))).firstframe
             for (k, p) in enumerate(table)
-                h = PureFLAC.parse_header(raw, Int(start + p.offset) + 1, 16)
+                h = FLACCodec.parse_header(raw, Int(start + p.offset) + 1, 16)
                 @test h.number * 4096 == p.sample && h.blocksize == p.frames && p.sample <= (k - 1) * 10rate < p.sample + p.frames
             end
         end
@@ -78,7 +78,7 @@
         @test_throws DimensionMismatch create_audio(w -> write(w, zeros(Int, 5, 3)), IOBuffer(); format=:flac, bits=16, samplerate=44100, channels=2)
     end
     @testset "quantise" begin
-        q = PureFLAC.quantise
+        q = FLACCodec.quantise
         @test q([-1.0, 0.0, 0.5, prevfloat(1.0) - 1e-3], 16) == [-32768, 0, 16384, 32735] && eltype(q([0.1f0], 24)) == Int32
         @test_throws ArgumentError q([1.0], 16); @test q([1.0, -7.0], 16; clip=true) == [32767, -32768]
         @test_throws ArgumentError q([NaN], 16; clip=true); @test_throws ArgumentError q([0.0], 33)

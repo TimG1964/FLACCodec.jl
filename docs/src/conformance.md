@@ -4,7 +4,7 @@ Results for the [FLAC decoder testbench](https://github.com/ietf-wg-cellar/flac-
 `test/conformance.jl` with libFLAC 1.4.3 as the reference. "Same" means every sample equals libFLAC's.
 
 "Recovered" is the result of `read_audio(file; damaged = :recover)`, which also warns and lists the problems.
-Files 01, 02 and 09 of `faulty` decode normally. Their headers give wrong block or frame sizes, or use one-sample blocks, and PureFLAC does not rely on either.
+Files 01, 02 and 09 of `faulty` decode normally. Their headers give wrong block or frame sizes, or use one-sample blocks, and FLACCodec does not rely on either.
 
 ## subset
 

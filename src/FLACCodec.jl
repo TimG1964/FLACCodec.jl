@@ -1,7 +1,7 @@
 """
 Read and write FLAC (RFC 9639) and WAV in pure Julia, bit for bit.
 """
-module PureFLAC
+module FLACCodec
 
 using MD5: MD5_CTX
 using SHA: update!, digest!

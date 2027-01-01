@@ -1,4 +1,4 @@
-# Write docs/src/conformance.md: what PureFLAC does with each official file, next to libFLAC.
+# Write docs/src/conformance.md: what FLACCodec does with each official file, next to libFLAC.
 #     julia --project=<an environment with the packages in test/Project.toml> test/conformance.jl
 include("util.jl"); include("fetch_official.jl")
 const WHY = Dict("subset" => "Files any player may meet. All decode, and match their MD5.",
@@ -13,7 +13,7 @@ open(joinpath(@__DIR__, "..", "docs", "src", "conformance.md"), "w") do io
     `test/conformance.jl` with libFLAC $(LibFLAC.version()) as the reference. "Same" means every sample equals libFLAC's.
 
     "Recovered" is the result of `read_audio(file; damaged = :recover)`, which also warns and lists the problems.
-    Files 01, 02 and 09 of `faulty` decode normally. Their headers give wrong block or frame sizes, or use one-sample blocks, and PureFLAC does not rely on either.
+    Files 01, 02 and 09 of `faulty` decode normally. Their headers give wrong block or frame sizes, or use one-sample blocks, and FLACCodec does not rely on either.
     """)
     for group in ("subset", "uncommon", "faulty")
         print(io, "\n## ", group, "\n\n", WHY[group], "\n\n| File | `read_audio` | Recovered |\n|---|---|---|\n")

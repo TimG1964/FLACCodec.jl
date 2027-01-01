@@ -1,5 +1,5 @@
-name = "PureFLAC"
-uuid = "1dc3eb79-69bc-4d6c-98c9-9ac382e0270e"
+name = "FLACCodec"
+uuid = "4ea70112-51ab-488b-a935-dacf1f6ef528"
 version = "0.1.0-DEV"
 authors = ["Tim Gebbels"]
 

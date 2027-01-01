@@ -28,7 +28,7 @@ const TESTRATES = (1, 8000, 11025, 22050, 32000, 44100, 48000, 65535, 88200, 960
         end
     end
     @testset "lengths, level $level" for level in 0:8
-        size = PureFLAC.LEVELS[level+1].blocksize
+        size = FLACCodec.LEVELS[level+1].blocksize
         for n in (0, 1, 2, 3, 4, 5, 8, 15, 16, 17, 31, 33, 191, 192, 193, 255, 256, 257, 576, size - 1, size, size + 1, 2size - 1, 2size, 2size + 1), ch in (1, 2)
             x = last(rand(rng, signals(rng, max(n, 1), ch, 16)))[1:n, :]
             @test failed(disagreement(x, 48000, 16, level), n, ch, level)

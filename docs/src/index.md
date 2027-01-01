@@ -1,4 +1,4 @@
-# PureFLAC.jl
+# FLACCodec.jl
 
 Read and write FLAC (RFC 9639) and WAV in pure Julia, bit for bit.
 
@@ -7,7 +7,7 @@ In these pages a *frame* is one sample for every channel, as in WAV. FLAC's own 
 ## Whole files
 
 ```jldoctest guide
-julia> using PureFLAC
+julia> using FLACCodec
 
 julia> io = IOBuffer();
 
@@ -44,7 +44,7 @@ julia> x = float(a);           # divided by 2^15 here
 julia> x[1, 1] == 1 / 2^15
 true
 
-julia> PureFLAC.quantise(x, 16) == a.samples
+julia> FLACCodec.quantise(x, 16) == a.samples
 true
 ```
 
@@ -75,20 +75,20 @@ end
 ## Tags and pictures
 
 ```jldoctest guide
-julia> tags = PureFLAC.Tags("TITLE" => "Port na bPúcaí", "ARTIST" => "First");
+julia> tags = FLACCodec.Tags("TITLE" => "Port na bPúcaí", "ARTIST" => "First");
 
 julia> push!(tags, "Artist" => "Second");
 
 julia> tags["artist"]
 "First"
 
-julia> PureFLAC.getall(tags, "ARTIST")
+julia> FLACCodec.getall(tags, "ARTIST")
 2-element Vector{String}:
  "First"
  "Second"
 ```
 
-Pass them as `metadata = PureFLAC.Metadata(; tags)`. In WAV they are stored as ID3, with the basic ones in `LIST/INFO` too.
+Pass them as `metadata = FLACCodec.Metadata(; tags)`. In WAV they are stored as ID3, with the basic ones in `LIST/INFO` too.
 
 ## Damaged files
 

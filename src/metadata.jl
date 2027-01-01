@@ -1,10 +1,10 @@
 """
-    PureFLAC.Tags
+    FLACCodec.Tags
 
 Ordered `name => value` pairs. Repeats and the original spelling are kept; names match in any letter case.
 
 - `tags[name]`: the first value, or a `KeyError`. `get(tags, name, default)` and `haskey(tags, name)` also work.
-- `PureFLAC.getall(tags, name)`: every value, as a vector.
+- `FLACCodec.getall(tags, name)`: every value, as a vector.
 - `tags[name] = value` or `= [values...]`: replace all values of `name`.
 - `push!(tags, name => value)`: add one, keeping others. `delete!(tags, name)`: remove all of them.
 - Iterating gives every pair in order.
@@ -41,7 +41,7 @@ function Base.getindex(t::Tags, name::AbstractString)
     return v === nothing ? throw(KeyError(name)) : v
 end
 """
-    PureFLAC.getall(tags, name) -> Vector{String}
+    FLACCodec.getall(tags, name) -> Vector{String}
 
 Every value of the tag `name`, in order.
 """
@@ -62,7 +62,7 @@ function Base.show(io::IO, ::MIME"text/plain", t::Tags)
 end
 
 """
-    PureFLAC.Picture(data; type = 3, mime = "image/jpeg", description = "", width = 0, height = 0, depth = 0, colours = 0)
+    FLACCodec.Picture(data; type = 3, mime = "image/jpeg", description = "", width = 0, height = 0, depth = 0, colours = 0)
 
 An embedded picture. `type` 3 is the front cover; RFC 9639 lists the others. Sizes of 0 mean "not stated".
 """
@@ -115,13 +115,13 @@ struct RawBlock
 end
 
 """
-    PureFLAC.Metadata()
+    FLACCodec.Metadata()
 
 - `tags::Tags`
 - `pictures::Vector{Picture}`: each has `type`, `mime`, `description`, `width`, `height`, `depth`, `colours` and `data`.
 - `cuesheet::Union{Nothing, CueSheet}`
 - `seektable::Vector{SeekPoint}`: as read. Ignored when writing; a new table is made.
-- `vendor::String`: the program that wrote the file, as read. New files name PureFLAC and its version.
+- `vendor::String`: the program that wrote the file, as read. New files name FLACCodec and its version.
 - `other::Vector{RawBlock}`: APPLICATION and unknown FLAC blocks, kept byte for byte. They cannot be stored in WAV, so
   writing them there warns.
 
@@ -151,7 +151,7 @@ function Base.show(io::IO, m::Metadata)
     print(io, ")")
 end
 
-const VENDOR = "PureFLAC.jl " * string(pkgversion(@__MODULE__))
+const VENDOR = "FLACCodec.jl " * string(pkgversion(@__MODULE__))
 const STREAMINFO, PADDING, APPLICATION, SEEKTABLE, COMMENTS, CUESHEET, PICTURE = 0:6
 
 struct StreamInfo

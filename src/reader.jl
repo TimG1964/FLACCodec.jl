@@ -4,7 +4,7 @@
 # ended and problems.
 
 """
-    PureFLAC.Report
+    FLACCodec.Report
 
 - `ok::Bool`: no problem was found. This is `true` when no MD5 is stored, so check `md5` too if that matters.
 - `md5::Symbol`: `:match`, `:mismatch`, `:not_stored`, or `:not_checked`.
@@ -31,8 +31,8 @@ Decoded audio. Fields:
 - `samples::Matrix{T}`: frames × channels. `T` is `Int32` for integer audio. For float WAV it is `Float32` or `Float64`.
 - `samplerate::Int`: in Hz.
 - `bits::Int`: significant bits per sample, 4 to 32 for integers. For float audio, 32 or 64.
-- `metadata::PureFLAC.Metadata`
-- `report::PureFLAC.Report`: what was checked when the audio was read.
+- `metadata::FLACCodec.Metadata`
+- `report::FLACCodec.Report`: what was checked when the audio was read.
 
 Integers are signed and right-justified: a 24-bit sample is in `-2^23:2^23-1`. 8-bit WAV, which is stored unsigned, is
 shifted to `-128:127`.
@@ -53,7 +53,7 @@ Base.show(io::IO, a::Audio) = print(io, "Audio(", size(a.samples, 1), " frames, 
     a.samplerate, " Hz, ", a.bits, "-bit", eltype(a.samples) <: AbstractFloat ? " float)" : ")")
 
 """
-    PureFLAC.AudioInfo
+    FLACCodec.AudioInfo
 
 What [`audio_info`](@ref) returns.
 """
@@ -74,7 +74,7 @@ function Base.show(io::IO, ::MIME"text/plain", i::AudioInfo)
 end
 
 """
-    PureFLAC.AudioReader
+    FLACCodec.AudioReader
 
 Made by [`open_audio`](@ref).
 """
@@ -131,7 +131,7 @@ const Source = Union{AbstractString,IO}
 
 """
     open_audio(f, source; check = true, validbits = :header)
-    open_audio(source; kw...) -> PureFLAC.AudioReader
+    open_audio(source; kw...) -> FLACCodec.AudioReader
 
 Read audio in pieces, in memory that does not depend on its length. The first form closes the reader when `f` returns.
 
@@ -294,7 +294,7 @@ function report(d, frames)
 end
 
 """
-    audio_info(source) -> PureFLAC.AudioInfo
+    audio_info(source) -> FLACCodec.AudioInfo
 
 Read the header only. Fields: `format` (`:flac` or `:wav`), `samplerate`, `channels`, `bits`, `sampletype`, `frames`, `md5`
 and `metadata`. `frames` and `md5` (hexadecimal) are `nothing` if the file does not store them. The audio is not checked.
@@ -307,7 +307,7 @@ function audio_info(source::Source)
 end
 
 """
-    verify(source) -> PureFLAC.Report
+    verify(source) -> FLACCodec.Report
 
 Decode all of `source` without keeping the samples, and check every CRC and the MD5. Damage is described in the result,
 not thrown, so look at `ok`. A `source` that is not FLAC or WAV at all throws an [`AudioFormatError`](@ref).

@@ -94,9 +94,9 @@ wavbytes(x, rate=44100; kw...) = (io = IOBuffer(); write_audio(io, x, rate; form
         ds(n, data) = chunk("ds64", le(UInt64(100), UInt64(data), UInt64(n), UInt32(0)))
         a = readbytes(riff(ds(2, 8), fmt(1, 2, 16), chunk("data", d16[9:end]; len=Int64(2)^32 - 1); id="RF64", size=Int64(2)^32 - 1)); @test a.samples == [1 -2; 3 -4]
         # Made small enough to test by lowering the limit at which the writer changes to RF64.
-        x = signals(rng, 1001, 1, 24)[6].second; m = PureFLAC.Metadata(tags=PureFLAC.Tags("TITLE" => "t"))
+        x = signals(rng, 1001, 1, 24)[6].second; m = FLACCodec.Metadata(tags=FLACCodec.Tags("TITLE" => "t"))
         for frames in (nothing, Int64(1001)), limit in (2000, 10^6)
-            io = IOBuffer(); e = PureFLAC.WavEncoder(io; samplerate=48000, channels=1, bits=24, sampletype=Int32, metadata=m, frames, limit); PureFLAC.add!(e, x); PureFLAC.finish!(e)
+            io = IOBuffer(); e = FLACCodec.WavEncoder(io; samplerate=48000, channels=1, bits=24, sampletype=Int32, metadata=m, frames, limit); FLACCodec.add!(e, x); FLACCodec.finish!(e)
             raw = take!(io); @test raw[1:4] == (limit == 2000 ? b"RF64" : b"RIFF")
             a = readbytes(raw); @test a.samples == x && a.metadata.tags["title"] == "t"
             limit == 2000 && mktempdir(d -> (p = joinpath(d, "x.wav"); write(p, raw); @test sndread(p, Int32)[1] == x .<< 8))
@@ -108,7 +108,7 @@ wavbytes(x, rate=44100; kw...) = (io = IOBuffer(); write_audio(io, x, rate; form
         open_audio(source()) do r; seek(r, 3 * Int64(10)^9 - 5); @test size(read(r, 100)) == (5, 1) && eof(r); end
     end
     @testset "streaming" begin
-        x = signals(rng, 30_000, 3, 24)[8].second; raw = wavbytes(x; bits=24, metadata=PureFLAC.Metadata(tags=PureFLAC.Tags("TITLE" => "t", "MOOD" => "calm")))
+        x = signals(rng, 30_000, 3, 24)[8].second; raw = wavbytes(x; bits=24, metadata=FLACCodec.Metadata(tags=FLACCodec.Tags("TITLE" => "t", "MOOD" => "calm")))
         @test open_audio(r -> walk(rng, r, x, 300), IOBuffer(raw))
         a = read_audio(Drip(raw, 0)); @test a.samples == x && a.metadata.tags["mood"] == "calm"
         io = IOBuffer(); create_audio(w -> (write(w, x[1:7, :]); write(w, x[8:end, :])), io; samplerate=44100, channels=3, bits=24, format=:wav); @test readbytes(take!(io)).samples == x
@@ -123,7 +123,7 @@ wavbytes(x, rate=44100; kw...) = (io = IOBuffer(); write_audio(io, x, rate; form
         a = readbytes(wavbytes([0.1f0])); @test_throws ArgumentError write_audio(IOBuffer(), a; format=:flac)
     end
     @testset "damage" begin
-        raw = wavbytes(signals(rng, 20, 2, 16)[6].second; bits=16, metadata=PureFLAC.Metadata(tags=PureFLAC.Tags("TITLE" => "t", "MOOD" => "x")))
+        raw = wavbytes(signals(rng, 20, 2, 16)[6].second; bits=16, metadata=FLACCodec.Metadata(tags=FLACCodec.Tags("TITLE" => "t", "MOOD" => "x")))
         for n in 0:length(raw)-1; @test outcome(() -> readbytes(raw[1:n])) isa Union{String,Audio}; end
         for i in eachindex(raw), v in (0x00, 0x01, 0x7f, 0xff); q = copy(raw); q[i] = v; @test quietly(() -> (outcome(() -> readbytes(q)), outcome(() -> readbytes(q; damaged=:recover)), outcome(() -> read_audio(Drip(q, 0))))) isa Tuple; end
     end

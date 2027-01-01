@@ -1,7 +1,7 @@
 # The public writing functions.
 
 """
-    PureFLAC.AudioWriter
+    FLACCodec.AudioWriter
 
 Made by [`create_audio`](@ref).
 """
@@ -28,7 +28,7 @@ end
 function make_encoder(io::IO, format; samplerate, channels, bits, sampletype, metadata, level, threads, frames, md5=NO_MD5)
     sampletype in (Int32, Float32, Float64) || throw(ArgumentError("sampletype must be Int32, Float32 or Float64"))
     if format == :flac
-        sampletype == Int32 || throw(ArgumentError("FLAC stores integers only; convert the samples first, for example with PureFLAC.quantise"))
+        sampletype == Int32 || throw(ArgumentError("FLAC stores integers only; convert the samples first, for example with FLACCodec.quantise"))
         bits === nothing && throw(ArgumentError("bits is needed for integer samples"))
         return FlacEncoder(io; samplerate=Int(samplerate), channels=Int(channels), bits=Int(bits), metadata, level, threads, frames, md5)
     end
@@ -37,7 +37,7 @@ end
 
 """
     create_audio(f, dest; samplerate, channels, bits, kw...)
-    create_audio(dest; kw...) -> PureFLAC.AudioWriter
+    create_audio(dest; kw...) -> FLACCodec.AudioWriter
 
 Write audio in pieces with `write(w, block)`, where blocks are frames × channels and can have any length. Takes the
 keywords of [`write_audio`](@ref), and:
@@ -95,7 +95,7 @@ function Base.write(w::AudioWriter, block::AbstractVector{<:Real})
     w.channels == 1 || throw(DimensionMismatch("a vector is one channel, but the audio has $(w.channels)"))
     return write(w, reshape(block, :, 1))
 end
-add!(::FlacEncoder, ::AbstractMatrix) = throw(ArgumentError("FLAC stores integers only; convert the samples first, for example with PureFLAC.quantise"))
+add!(::FlacEncoder, ::AbstractMatrix) = throw(ArgumentError("FLAC stores integers only; convert the samples first, for example with FLACCodec.quantise"))
 
 "Finish the file and give it its name."
 function Base.close(w::AudioWriter)
@@ -129,7 +129,7 @@ Write a whole FLAC or WAV file to `dest`, a path or a writable `IO`. Returns `no
 
 `samples` is frames × channels, or a vector for mono. `bits` is required for integer samples. A value that does not fit
 `bits` throws an `ArgumentError`. Float samples can be written only to WAV, which stores them unchanged; for FLAC, convert
-them first with [`PureFLAC.quantise`](@ref).
+them first with [`FLACCodec.quantise`](@ref).
 
 - `format`: `:flac` or `:wav`. Taken from the extension of a path. Required for an `IO`.
 - `level = 5`: FLAC compression from 0 (fastest) to 8 (smallest). Every level is lossless.
@@ -160,7 +160,7 @@ write_audio(dest::Source, samples::AbstractVector{<:Real}, samplerate::Integer; 
 write_audio(dest::Source, a::Audio; bits::Integer=a.bits, metadata::Metadata=a.metadata, kw...) = write_audio(dest, a.samples, a.samplerate; bits, metadata, kw...)
 
 """
-    PureFLAC.quantise(x, bits; clip = false) -> Array{Int32}
+    FLACCodec.quantise(x, bits; clip = false) -> Array{Int32}
 
 Convert floats to integers: multiply by `2^(bits-1)` and round to nearest, with no dither. Values outside the range,
 including exactly 1.0, throw an `ArgumentError`, or are limited to the range if `clip = true`. NaN always throws.

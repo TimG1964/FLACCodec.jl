@@ -1,17 +1,17 @@
 # Benchmarks
 
-Made by `julia -t 4 bench/run.jl` on 2027-01-01. PureFLAC 0.1.0-DEV, Julia 1.13.6, libFLAC 1.5.0 (`FLAC_jll` 1.5.0+0),
+Made by `julia -t 4 bench/run.jl` on 2027-01-01. FLACCodec 0.1.0-DEV, Julia 1.13.6, libFLAC 1.5.0 (`FLAC_jll` 1.5.0+0),
 Intel(R) Core(TM) i5-3570K CPU @ 3.40GHz, 4 hardware threads, NT.
 
 Both codecs run in one process, on one thread, from memory to memory, checking or storing the same CRCs and MD5. They take turns to go
-first. Times are in milliseconds: the median of 7 runs, then the range. Below 1 in the last column means PureFLAC was faster.
+first. Times are in milliseconds: the median of 7 runs, then the range. Below 1 in the last column means FLACCodec was faster.
 libFLAC is given samples already interleaved, as it needs; that is not counted. Compilation is left out, and given separately below. The music is the CC0 [FLAC decoder testbench](https://github.com/ietf-wg-cellar/flac-test-files).
 
 ## Music, 16-bit 44.1 kHz
 
 5 files, 59 seconds, stereo.
 
-| | PureFLAC | libFLAC | Ratio |
+| | FLACCodec | libFLAC | Ratio |
 |---|---|---|---|
 | Decode, with MD5 | 75.8 (72.6–88.5) | 67.9 (64.3–115.0) | 1.12 |
 | Decode, no MD5 | 55.1 (52.7–67.0) | 51.8 (46.5–56.7) | 1.07 |
@@ -25,7 +25,7 @@ libFLAC is given samples already interleaved, as it needs; that is not counted. 
 
 3 files, 25 seconds, stereo.
 
-| | PureFLAC | libFLAC | Ratio |
+| | FLACCodec | libFLAC | Ratio |
 |---|---|---|---|
 | Decode, with MD5 | 78.1 (77.6–79.1) | 73.4 (72.3–100.8) | 1.06 |
 | Decode, no MD5 | 52.3 (52.2–101.4) | 48.0 (47.1–54.6) | 1.09 |
@@ -39,7 +39,7 @@ libFLAC is given samples already interleaved, as it needs; that is not counted. 
 
 1 file, 30 seconds, stereo.
 
-| | PureFLAC | libFLAC | Ratio |
+| | FLACCodec | libFLAC | Ratio |
 |---|---|---|---|
 | Decode, with MD5 | 35.8 (35.5–64.8) | 32.0 (31.6–33.4) | 1.12 |
 | Decode, no MD5 | 26.7 (26.5–27.8) | 24.1 (23.4–52.3) | 1.11 |
@@ -53,7 +53,7 @@ libFLAC is given samples already interleaved, as it needs; that is not counted. 
 
 1 file, 15 seconds, stereo.
 
-| | PureFLAC | libFLAC | Ratio |
+| | FLACCodec | libFLAC | Ratio |
 |---|---|---|---|
 | Decode, with MD5 | 46.9 (46.2–75.5) | 43.2 (42.8–46.1) | 1.08 |
 | Decode, no MD5 | 31.3 (30.9–33.4) | 28.0 (27.7–32.0) | 1.12 |
@@ -67,7 +67,7 @@ libFLAC is given samples already interleaved, as it needs; that is not counted. 
 
 As a percentage of the PCM.
 
-| | PureFLAC | libFLAC | Difference |
+| | FLACCodec | libFLAC | Difference |
 |---|---|---|---|
 | music, 16-bit 44.1 kHz, level 0 | 58.43% | 58.43% | +0.00% |
 | music, 16-bit 44.1 kHz, level 5 | 49.99% | 49.99% | -0.00% |
@@ -86,7 +86,7 @@ As a percentage of the PCM.
 
 Encoding one minute at level 5. Times as above.
 
-| Threads | PureFLAC | libFLAC | Ratio |
+| Threads | FLACCodec | libFLAC | Ratio |
 |---|---|---|---|
 | 1 | 158.9 (153.7–218.1) | 161.3 (160.0–179.0) | 0.99 |
 | 2 | 85.0 (76.6–100.6) | 97.1 (84.2–164.3) | 0.88 |
@@ -108,4 +108,4 @@ One minute of generated 16-bit stereo, including reading and writing files, as u
 
 - Streaming through 1 minute took the process from 154 to 206 MB at its peak; through 20 minutes, from 154 to 206 MB.
 - `read_audio` allocated 1.01 times the size of the samples it returned.
-- In a new Julia process, `using PureFLAC` took 162 ms, and the first `read_audio` of one minute 73 ms. The second took 89 ms.
+- In a new Julia process, `using FLACCodec` took 162 ms, and the first `read_audio` of one minute 73 ms. The second took 89 ms.

@@ -1,8 +1,8 @@
 # Tags, pictures, cue sheets and unknown blocks, checked with metaflac.
 using FLAC_jll: metaflac
-const T = PureFLAC.Tags
+const T = FLACCodec.Tags
 @testset "metadata" begin
-    P = PureFLAC; rng = Xoshiro(SEED + 6); x = Dict(signals(rng, 3000, 2, 16))["music"]
+    P = FLACCodec; rng = Xoshiro(SEED + 6); x = Dict(signals(rng, 3000, 2, 16))["music"]
     trip(m; format=:flac) = (io = IOBuffer(); write_audio(io, x, 44100; bits=16, metadata=m, format); a = read_audio(seekstart(io)); @assert a.samples == x; a.metadata)
     @testset "Tags" begin
         t = T("Title" => "a", "ARTIST" => "b", "artist" => "c")
@@ -19,7 +19,7 @@ const T = PureFLAC.Tags
     @testset "FLAC round trip" begin
         sheet = P.CueSheet("1234567890123", 88200, true, [P.CueTrack(0, 1, "ABCDE1234567", true, false, [P.CueIndex(0, 1), P.CueIndex(588, 2)]), P.CueTrack(3000, 170, "", true, false, P.CueIndex[])])
         m = P.Metadata(; tags, pictures=pics, cuesheet=sheet); append!(m.other, [P.RawBlock(2, [b"abcd"; rand(rng, UInt8, 50)]), P.RawBlock(99, rand(rng, UInt8, 1000)), P.RawBlock(7, UInt8[])])
-        b = trip(m); @test b.tags == tags && b.pictures == pics && b.cuesheet == sheet && b.other == m.other && startswith(b.vendor, "PureFLAC")
+        b = trip(m); @test b.tags == tags && b.pictures == pics && b.cuesheet == sheet && b.other == m.other && startswith(b.vendor, "FLACCodec")
         c = trip(b); @test c == b
         mktempdir() do dir
             p = joinpath(dir, "a.flac"); write_audio(p, x, 44100; bits=16, metadata=m)

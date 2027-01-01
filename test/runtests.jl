@@ -1,4 +1,4 @@
-# All:        julia --project -e 'using Pkg; Pkg.test()'        (ENV["PUREFLAC_TEST"] = "full" for the long suite)
+# All:        julia --project -e 'using Pkg; Pkg.test()'        (ENV["FLACCODEC_TEST"] = "full" for the long suite)
 # One group:  add test_args = ["frames"]; the groups are the names below.
 include("util.jl")
 println("Seed ", SEED, ", ", FULL ? "full" : "quick", " suite, ", Threads.nthreads(), " threads, libFLAC ", LibFLAC.version())

@@ -27,8 +27,8 @@ jobs:
           - { version: '1', os: windows-latest, threads: 2, suite: quick, arch: x86 }
     env:
       JULIA_NUM_THREADS: ${{ matrix.threads }}
-      PUREFLAC_TEST: ${{ matrix.suite }}
-      PUREFLAC_TESTFILES: ${{ github.workspace }}/testfiles
+      FLACCODEC_TEST: ${{ matrix.suite }}
+      FLACCODEC_TESTFILES: ${{ github.workspace }}/testfiles
     steps:
       - uses: actions/checkout@v7
       - uses: julia-actions/setup-julia@v3

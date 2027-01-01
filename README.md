@@ -1,4 +1,4 @@
-# PureFLAC.jl
+# FLACCodec.jl
 
 Read and write [FLAC](https://www.rfc-editor.org/rfc/rfc9639.html) and WAV in pure Julia, bit for bit.
 
@@ -9,7 +9,7 @@ Read and write [FLAC](https://www.rfc-editor.org/rfc/rfc9639.html) and WAV in pu
 - No C library.
 
 ```julia
-using PureFLAC
+using FLACCodec
 
 a = read_audio("in.flac")               # FLAC or WAV, recognised by content
 a.samples                               # Matrix{Int32}, frames × channels
@@ -30,11 +30,11 @@ end
 
 ## Install
 
-Not registered yet. From a local copy:
+Not registered yet. From GitHub:
 
 ```julia
 using Pkg
-Pkg.develop(path = "path/to/PureFLAC.jl")
+Pkg.add(url = "https://github.com/TimG1964/FLACCodec.jl")
 ```
 
 Julia 1.10 or later.
@@ -43,12 +43,12 @@ Julia 1.10 or later.
 
 | Use | When |
 |---|---|
-| PureFLAC.jl | You need exact integers, complete metadata, streaming, checks on damaged files, or no binary dependency |
+| FLACCodec.jl | You need exact integers, complete metadata, streaming, checks on damaged files, or no binary dependency |
 | [FLAC.jl](https://github.com/JuliaIO/FLAC.jl) | You want libFLAC itself, or FLAC through FileIO's `load` and `save` |
 | [LibSndFile.jl](https://github.com/JuliaAudio/LibSndFile.jl) | You need other formats too, such as Ogg Vorbis, or `SampledSignals` types |
 | [WAV.jl](https://github.com/dancasimiro/WAV.jl) | You need only WAV, including A-law, μ-law, markers, or playing sound |
 
-PureFLAC does not register itself with FileIO, which sends FLAC files to FLAC.jl. Use it directly, as above.
+FLACCodec does not register itself with FileIO, which sends FLAC files to FLAC.jl. Use it directly, as above.
 
 ## Speed and size
 
@@ -69,7 +69,7 @@ are always identical.
 
 ## Testing
 
-`Pkg.test()` runs a quick suite. Set `ENV["PUREFLAC_TEST"] = "full"` for everything, which downloads the 210 MB official test files. Results
+`Pkg.test()` runs a quick suite. Set `ENV["FLACCODEC_TEST"] = "full"` for everything, which downloads the 210 MB official test files. Results
 for each are in `docs/src/conformance.md`. libFLAC and FFmpeg are used in tests and benchmarks only.
 
 ## Licence
