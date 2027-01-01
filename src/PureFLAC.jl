@@ -1,11 +1,21 @@
+"""
+Read and write FLAC (RFC 9639) and WAV in pure Julia, bit for bit.
+"""
 module PureFLAC
 
-using CRC32c, Dates, MD5, SHA
+using MD5: MD5_CTX
+using SHA: update!, digest!
 
-# The starting code, kept only to record what it passes. It is replaced stage by stage.
-include("audio.jl")
-include("flac.jl")
-include("flac_encode.jl")
-include("tags.jl")
+export read_audio, audio_info, verify, open_audio, Audio, AudioFormatError
+
+include("errors.jl")
+include("crc.jl")
+include("bitreader.jl")
+include("frame.jl")
+include("metadata.jl")
+include("pcm.jl")
+include("flacreader.jl")
+include("wav.jl")
+include("reader.jl")
 
 end
