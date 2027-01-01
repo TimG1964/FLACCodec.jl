@@ -1,5 +1,7 @@
 # FLACCodec.jl
 
+[![CI](https://github.com/TimG1964/FLACCodec.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/TimG1964/FLACCodec.jl/actions/workflows/CI.yml?query=branch%3Amain)
+
 Read and write [FLAC](https://www.rfc-editor.org/rfc/rfc9639.html) and WAV in pure Julia, bit for bit.
 
 - Integer samples from 4 to 32 bits, exactly as stored. Nothing is rescaled, rounded or dithered unless you ask.
