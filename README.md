@@ -76,4 +76,4 @@ for each are in `docs/src/conformance.md`. libFLAC and FFmpeg are used in tests 
 
 ## Licence
 
-MIT. The package grew from the codec in an earlier package by the same author; its notice is kept in `LICENSE`.
+MIT. See `LICENSE`.
