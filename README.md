@@ -1,6 +1,17 @@
 # FLACCodec.jl
 
-[![CI](https://github.com/TimG1964/FLACCodec.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/TimG1964/FLACCodec.jl/actions/workflows/CI.yml?query=branch%3Amain)
+[![CI][ci-img]][ci-url]
+[![stable][docs-stable-img]][docs-stable-url]
+[![dev][docs-dev-img]][docs-dev-url]
+[![License][license-img]](LICENSE)
+
+[ci-img]: https://img.shields.io/github/actions/workflow/status/TimG1964/FLACCodec.jl/CI.yml?branch=main&event=push&style=flat-square&logo=githubactions&logoColor=white&labelColor=475569&label=CI
+[ci-url]: https://github.com/TimG1964/FLACCodec.jl/actions/workflows/CI.yml?query=branch%3Amain
+[docs-stable-img]: https://img.shields.io/badge/docs-stable-16A34A?style=flat-square&logo=gitbook&logoColor=white&labelColor=475569
+[docs-stable-url]: https://timg1964.github.io/FLACCodec.jl/stable
+[docs-dev-img]: https://img.shields.io/badge/docs-dev-D97706?style=flat-square&logo=gitbook&logoColor=white&labelColor=475569
+[docs-dev-url]: https://timg1964.github.io/FLACCodec.jl/dev
+[license-img]: https://img.shields.io/badge/license-MIT-0284C7?style=flat-square&logo=readme&logoColor=white&labelColor=475569
 
 Read and write [FLAC](https://www.rfc-editor.org/rfc/rfc9639.html) and WAV in pure Julia, bit for bit.
 
