@@ -19,14 +19,16 @@ function pack!(out::Vector{UInt8}, x::Vector{Vector{Int32}}, channels::Int, skip
             end
         end
     elseif channels == 1
-        pack_all!(out, (x[1],), skip, n, Val(width))
+        pack_width!(out, (x[1],), skip, n, width)
     elseif channels == 2
-        pack_all!(out, (x[1], x[2]), skip, n, Val(width))
+        pack_width!(out, (x[1], x[2]), skip, n, width)
     else
         pack_any!(out, x, channels, skip, n, width)
     end
     return bytes
 end
+pack_width!(out, x, skip, n, width) = width == 1 ? pack_all!(out, x, skip, n, Val(1)) : width == 2 ? pack_all!(out, x, skip, n, Val(2)) :
+                                      width == 3 ? pack_all!(out, x, skip, n, Val(3)) : pack_all!(out, x, skip, n, Val(4))
 # In order, so that the spare high bytes of each store are overwritten by the next.
 function pack_all!(out, x::Tuple, skip, n, ::Val{B}) where {B}
     GC.@preserve out begin

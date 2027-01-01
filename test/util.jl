@@ -83,3 +83,4 @@ function outcome(f)
 end
 readbytes(x; kw...) = read_audio(IOBuffer(Vector{UInt8}(x)); kw...)
 quietly(f) = Base.CoreLogging.with_logger(f, Base.CoreLogging.NullLogger())
+ours(x, rate, bits; kw...) = (io = IOBuffer(); write_audio(io, x, rate; bits, format=:flac, kw...); take!(io))

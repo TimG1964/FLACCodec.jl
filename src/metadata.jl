@@ -171,31 +171,31 @@ mutable struct Cursor
     at::Int
     const offset::Int64             # of the block in the source, for messages
 end
-function take!(c::Cursor, n::Integer)
+function field!(c::Cursor, n::Integer)
     0 <= n <= length(c.data) - c.at || badformat("a metadata field runs past the end of its block", c.offset + c.at)
     c.at += n
     return view(c.data, c.at-n+1:c.at)
 end
 be(v) = foldl((a, x) -> a << 8 | UInt64(x), v; init=UInt64(0))
 le(v) = foldr((x, a) -> a << 8 | UInt64(x), v; init=UInt64(0))
-takebe!(c::Cursor, n) = Int64(be(take!(c, n)))
-takele!(c::Cursor, n) = Int64(le(take!(c, n)))
+takebe!(c::Cursor, n) = Int64(be(field!(c, n)))
+takele!(c::Cursor, n) = Int64(le(field!(c, n)))
 function takecount!(c::Cursor)                 # an unsigned 64-bit sample count
-    v = be(take!(c, 8))
+    v = be(field!(c, 8))
     v <= typemax(Int64) || badformat("a sample number in the metadata is too large", c.offset + c.at - 8)
     return v % Int64
 end
-taketext!(c::Cursor, n) = String(Vector{UInt8}(take!(c, n)))
-padded(c::Cursor, n) = String(Vector{UInt8}(rstrip_nul(take!(c, n))))
+taketext!(c::Cursor, n) = String(Vector{UInt8}(field!(c, n)))
+padded(c::Cursor, n) = String(Vector{UInt8}(rstrip_nul(field!(c, n))))
 rstrip_nul(v) = view(v, 1:something(findlast(!=(0x00), v), 0))
 
 function parse_streaminfo(data, offset)
     length(data) == 34 || badformat("STREAMINFO has the wrong length", offset)
     c = Cursor(data, 0, offset)
     a, b, lo, hi = takebe!(c, 2), takebe!(c, 2), takebe!(c, 3), takebe!(c, 3)
-    v = be(take!(c, 8))
+    v = be(field!(c, 8))
     return StreamInfo(a, b, lo, hi, (v >> 44) % Int, ((v >> 41) & 7) % Int + 1, ((v >> 36) & 31) % Int + 1,
-        (v & 0xfffffffff) % Int64, NTuple{16,UInt8}(take!(c, 16)))
+        (v & 0xfffffffff) % Int64, NTuple{16,UInt8}(field!(c, 16)))
 end
 
 "Add a metadata block to `m`. Throws if it is damaged, leaving `m` as it was."
@@ -206,7 +206,7 @@ function addblock!(m::Metadata, type::Int, data::Vector{UInt8}, offset)
         length(data) % 18 == 0 || badformat("the seek table has the wrong length", offset)
         points = SeekPoint[]
         for _ in 1:length(data)÷18
-            s, o, n = be(take!(c, 8)), be(take!(c, 8)), takebe!(c, 2)
+            s, o, n = be(field!(c, 8)), be(field!(c, 8)), takebe!(c, 2)
             s == typemax(UInt64) && continue                        # a placeholder
             max(s, o) <= typemax(Int64) || badformat("a seek point is too large", offset + c.at)
             push!(points, SeekPoint(s, o, n))
@@ -216,7 +216,7 @@ function addblock!(m::Metadata, type::Int, data::Vector{UInt8}, offset)
         vendor = taketext!(c, takele!(c, 4))
         pairs = Pair{String,String}[]
         for _ in 1:takele!(c, 4)
-            s = take!(c, takele!(c, 4))
+            s = field!(c, takele!(c, 4))
             k = something(findfirst(==(UInt8('=')), s), length(s) + 1)
             push!(pairs, String(s[1:k-1]) => String(s[k+1:end]))
         end
@@ -224,12 +224,12 @@ function addblock!(m::Metadata, type::Int, data::Vector{UInt8}, offset)
         append!(m.tags.pairs, pairs)
     elseif type == CUESHEET
         catalogue, leadin, cd = padded(c, 128), takecount!(c), takebe!(c, 1) & 0x80 != 0
-        take!(c, 258)
+        field!(c, 258)
         tracks = CueTrack[]
         for _ in 1:takebe!(c, 1)
             at, number, isrc, flags = takecount!(c), takebe!(c, 1), padded(c, 12), takebe!(c, 1)
-            take!(c, 13)
-            indices = [(o = takecount!(c); i = CueIndex(o, takebe!(c, 1)); take!(c, 3); i) for _ in 1:takebe!(c, 1)]
+            field!(c, 13)
+            indices = [(o = takecount!(c); i = CueIndex(o, takebe!(c, 1)); field!(c, 3); i) for _ in 1:takebe!(c, 1)]
             push!(tracks, CueTrack(at, number, isrc, flags & 0x80 == 0, flags & 0x40 != 0, indices))
         end
         m.cuesheet = CueSheet(catalogue, leadin, cd, tracks)
@@ -238,9 +238,47 @@ function addblock!(m::Metadata, type::Int, data::Vector{UInt8}, offset)
         mime = taketext!(c, takebe!(c, 4))
         description = taketext!(c, takebe!(c, 4))
         w, h, d, n = ntuple(_ -> takebe!(c, 4), 4)
-        push!(m.pictures, Picture(kind, mime, description, w, h, d, n, Vector{UInt8}(take!(c, takebe!(c, 4)))))
+        push!(m.pictures, Picture(kind, mime, description, w, h, d, n, Vector{UInt8}(field!(c, takebe!(c, 4)))))
     else
         push!(m.other, RawBlock(type, data))
     end
     return m
+end
+
+"The blocks to write for `m`, other than STREAMINFO and the seek table."
+function blocks_of(m::Metadata)
+    out = Tuple{Int,Vector{UInt8}}[(COMMENTS, comment_block(m.tags))]
+    for p in m.pictures
+        b = IOBuffer()
+        u4(x) = write(b, hton(UInt32(x)))
+        u4(p.type)
+        foreach(s -> (u4(ncodeunits(s)); write(b, s)), (p.mime, p.description))
+        foreach(u4, (p.width, p.height, p.depth, p.colours, length(p.data)))
+        write(b, p.data)
+        push!(out, (PICTURE, take!(b)))
+    end
+    m.cuesheet === nothing || push!(out, (CUESHEET, cuesheet_block(m.cuesheet)))
+    append!(out, [(b.type, b.data) for b in m.other])
+    return out
+end
+function comment_block(tags)
+    b = IOBuffer()
+    text(s) = write(b, htol(UInt32(ncodeunits(s))), s)
+    text(VENDOR)
+    write(b, htol(UInt32(length(tags))))
+    foreach(p -> text(p.first * "=" * p.second), tags)
+    return take!(b)
+end
+function cuesheet_block(s::CueSheet)
+    b = IOBuffer()
+    fixed(t, n) = ncodeunits(t) <= n ? (write(b, t); write(b, zeros(UInt8, n - ncodeunits(t)))) : throw(ArgumentError("$(repr(t)) is too long for a cue sheet"))
+    fixed(s.catalogue, 128)
+    write(b, hton(s.leadin), s.cd ? 0x80 : 0x00, zeros(UInt8, 258), UInt8(length(s.tracks)))
+    for t in s.tracks
+        write(b, hton(t.offset), UInt8(t.number))
+        fixed(t.isrc, 12)
+        write(b, (t.audio ? 0x00 : 0x80) | (t.preemphasis ? 0x40 : 0x00), zeros(UInt8, 13), UInt8(length(t.indices)))
+        foreach(i -> write(b, hton(i.offset), UInt8(i.number), zeros(UInt8, 3)), t.indices)
+    end
+    return take!(b)
 end
