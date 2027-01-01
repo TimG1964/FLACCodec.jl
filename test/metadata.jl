@@ -40,10 +40,12 @@ const T = PureFLAC.Tags
         raw = Vector{UInt8}(withblocks(block(4, comments(b"no equals", b"A=\xff\xfe", b"=x"); last=true)))
         t = readbytes(raw).metadata.tags; @test collect(t)[1] == ("no equals" => "") && codeunits(t["a"]) == b"\xff\xfe"
         @test occursin("more than one", outcome(() -> readbytes(withblocks(block(4, comments()), block(4, comments(); last=true)))))
-        for bad in ([le(UInt32(2^31)); 1], [comments(); UInt8[]][1:5], le(UInt32(0), UInt32(1000)))
+        for bad in ([le(UInt32(Int64(2)^31)); 1], [comments(); UInt8[]][1:5], le(UInt32(0), UInt32(1000)))
             v = withblocks(block(4, bad; last=true)); @test occursin("runs past the end", outcome(() -> readbytes(v)))
             @test quietly(() -> readbytes(v; damaged=:recover)).samples == zeros(32, 1)
         end
+        big = [fill(0xff, 4); zeros(UInt8, 8); fill(0xff, 16); zeros(UInt8, 4)]           # the largest numbers a picture can hold
+        p = readbytes(withblocks(block(6, big; last=true))).metadata.pictures[1]; @test p.type == p.width == p.colours == Int64(2)^32 - 1
         for type in (3, 5, 6), data in (UInt8[1, 2, 3], fill(0xff, 40)); @test outcome(() -> readbytes(withblocks(block(type, data; last=true)))) isa String; end
     end
     @testset "WAV round trip" begin

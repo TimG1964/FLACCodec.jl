@@ -67,13 +67,13 @@ end
 An embedded picture. `type` 3 is the front cover; RFC 9639 lists the others. Sizes of 0 mean "not stated".
 """
 struct Picture
-    type::Int
+    type::Int64
     mime::String
     description::String
-    width::Int
-    height::Int
-    depth::Int
-    colours::Int
+    width::Int64
+    height::Int64
+    depth::Int64
+    colours::Int64
     data::Vector{UInt8}
 end
 Picture(data; type=3, mime="image/jpeg", description="", width=0, height=0, depth=0, colours=0) =

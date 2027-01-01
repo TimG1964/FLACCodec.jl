@@ -1,8 +1,8 @@
 # Compare PureFLAC with libFLAC, and write docs/src/benchmarks.md. Run nothing else at the same time.
 #     julia -t 4 bench/run.jl
-# The first run installs the packages in bench/Project.toml and fetches the corpus (CC0 files of the FLAC decoder testbench).
+# Needs Julia 1.11 or later. The first run installs the packages in bench/Project.toml and fetches the corpus (CC0 files of the FLAC decoder testbench).
 using Pkg
-Pkg.activate(@__DIR__; io=devnull); Pkg.develop(path=dirname(@__DIR__); io=devnull); Pkg.instantiate(; io=devnull)
+Pkg.activate(@__DIR__; io=devnull); Pkg.instantiate(; io=devnull)
 using PureFLAC, FLAC_jll, Random, Printf, FileIO, Dates
 import FLAC
 include("../test/libflac.jl"); include("../test/fetch_official.jl")

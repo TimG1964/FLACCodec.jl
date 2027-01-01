@@ -52,7 +52,7 @@ PureFLAC does not register itself with FileIO, which sends FLAC files to FLAC.jl
 
 ## Speed and size
 
-On one thread of a 2012 desktop processor, decoding takes about 1.1 times as long as libFLAC. Encoding takes from 0.8 to 1.4 times as
+On one thread of a 2012 desktop processor, decoding takes about 1.1 times as long as libFLAC. Encoding takes from 0.8 to 1.3 times as
 long, depending on level and bit depth. Files are within 0.1% of libFLAC's size. Opening a file and seeking are 1.4 to 9 times slower,
 though still below half a millisecond each. The full figures are in `docs/src/benchmarks.md`.
 

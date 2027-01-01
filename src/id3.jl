@@ -34,6 +34,7 @@ function id3split(code, v)
     return v, view(v, 1:0)
 end
 syncsafe(v) = foldl((a, x) -> a << 7 | Int(x & 0x7f), v; init=0)
+size32(v) = min(be(v), UInt64(1) << 30) % Int           # no tag is this large, and it fits a 32-bit Int
 function undo_unsync(v)                 # FF 00 stands for FF
     keep = [!(i > 1 && v[i] == 0x00 && v[i-1] == 0xff) for i in eachindex(v)]
     return v[keep]
@@ -47,12 +48,12 @@ function read_id3!(m::Metadata, data::Vector{UInt8})
     flags & 0x80 != 0 && !v4 && (body = undo_unsync(body))
     at = 0
     if flags & 0x40 != 0 && length(body) >= 4
-        at = v4 ? syncsafe(view(body, 1:4)) : 4 + Int(be(view(body, 1:4)) % Int64)
+        at = v4 ? syncsafe(view(body, 1:4)) : 4 + size32(view(body, 1:4))
     end
     while 0 <= at && at + 10 < length(body) && body[at+1] != 0x00
         id = latin1(view(body, at+1:at+4))
         size = view(body, at+5:at+8)
-        n = v4 ? syncsafe(size) : Int(be(size) % Int64)
+        n = v4 ? syncsafe(size) : size32(size)
         kind = body[at+10]
         n <= length(body) - at - 10 || break
         v = body[at+11:at+10+n]

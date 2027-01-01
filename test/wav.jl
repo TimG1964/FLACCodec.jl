@@ -95,7 +95,7 @@ wavbytes(x, rate=44100; kw...) = (io = IOBuffer(); write_audio(io, x, rate; form
         a = readbytes(riff(ds(2, 8), fmt(1, 2, 16), chunk("data", d16[9:end]; len=Int64(2)^32 - 1); id="RF64", size=Int64(2)^32 - 1)); @test a.samples == [1 -2; 3 -4]
         # Made small enough to test by lowering the limit at which the writer changes to RF64.
         x = signals(rng, 1001, 1, 24)[6].second; m = PureFLAC.Metadata(tags=PureFLAC.Tags("TITLE" => "t"))
-        for frames in (nothing, 1001), limit in (2000, 10^6)
+        for frames in (nothing, Int64(1001)), limit in (2000, 10^6)
             io = IOBuffer(); e = PureFLAC.WavEncoder(io; samplerate=48000, channels=1, bits=24, sampletype=Int32, metadata=m, frames, limit); PureFLAC.add!(e, x); PureFLAC.finish!(e)
             raw = take!(io); @test raw[1:4] == (limit == 2000 ? b"RF64" : b"RIFF")
             a = readbytes(raw); @test a.samples == x && a.metadata.tags["title"] == "t"
