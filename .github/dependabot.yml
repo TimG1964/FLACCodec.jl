@@ -15,3 +15,8 @@ updates:
       all-julia-packages:
         patterns:
           - "*"
+    ignore:
+      # The newest FLAC_jll cannot be installed with libsndfile_jll, and the newest JET needs a later Julia than 1.10.
+      # test/Project.toml allows a range of each, so that Pkg can choose. Widen them by hand.
+      - dependency-name: "FLAC_jll"
+      - dependency-name: "JET"
