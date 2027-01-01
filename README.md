@@ -34,7 +34,7 @@ Not registered yet. From GitHub:
 
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/TimG1964/FLACCodec")
+Pkg.add(url = "https://github.com/TimG1964/FLACCodec.jl")
 ```
 
 Julia 1.10 or later.
