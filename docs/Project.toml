@@ -1,0 +1,6 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+PureFLAC = "1dc3eb79-69bc-4d6c-98c9-9ac382e0270e"
+
+[compat]
+Documenter = "1"

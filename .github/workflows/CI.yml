@@ -1,0 +1,61 @@
+name: CI
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['*']
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  test:
+    name: Julia ${{ matrix.version }} ${{ matrix.arch }} - ${{ matrix.os }} - ${{ matrix.suite }}, ${{ matrix.threads }} threads
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['1.10', '1']
+        os: [ubuntu-latest, windows-latest, macOS-latest]
+        threads: [4]
+        suite: [full]
+        arch: [default]
+        include:
+          - { version: '1', os: ubuntu-latest, threads: 1, suite: full, arch: default }
+          - { version: '1', os: windows-latest, threads: 2, suite: quick, arch: x86 }
+    env:
+      JULIA_NUM_THREADS: ${{ matrix.threads }}
+      PUREFLAC_TEST: ${{ matrix.suite }}
+      PUREFLAC_TESTFILES: ${{ github.workspace }}/testfiles
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: ${{ matrix.version }}
+          arch: ${{ matrix.arch }}
+      - uses: julia-actions/cache@v3
+      - uses: actions/cache@v4
+        if: matrix.suite == 'full'
+        with:
+          path: testfiles
+          key: flac-test-files-${{ hashFiles('test/official.sha256') }}
+          enableCrossOsArchive: true
+      - uses: julia-actions/julia-buildpkg@v1
+      - uses: julia-actions/julia-runtest@v1
+  docs:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      statuses: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1'
+      - uses: julia-actions/cache@v3
+      - run: julia --project=docs -e 'using Pkg; Pkg.develop(path="."); Pkg.instantiate()'
+      - run: julia --project=docs docs/make.jl
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

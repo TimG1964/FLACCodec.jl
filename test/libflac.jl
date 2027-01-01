@@ -97,4 +97,33 @@ function decode(data::Vector{UInt8}; md5=true, frames=0, channels=1)
     x = s.frames == size(s.out, 1) ? s.out : s.out[1:s.frames, :]
     return (samples=x, rate=s.rate, bits=s.bits, ok=ok && s.errors == 0, formats=s.formats, errors=s.errors)
 end
+
+_sseek(::Ptr{Cvoid}, at::UInt64, c::Ptr{Cvoid})::Cint = ((unsafe_pointer_to_objref(c)::Source).pos = at; 0)
+_stell(::Ptr{Cvoid}, p::Ptr{UInt64}, c::Ptr{Cvoid})::Cint = (unsafe_store!(p, (unsafe_pointer_to_objref(c)::Source).pos); 0)
+_slen(::Ptr{Cvoid}, p::Ptr{UInt64}, c::Ptr{Cvoid})::Cint = (unsafe_store!(p, length((unsafe_pointer_to_objref(c)::Source).data)); 0)
+_seof(::Ptr{Cvoid}, c::Ptr{Cvoid})::Cint = (s = unsafe_pointer_to_objref(c)::Source; s.pos >= length(s.data))
+"Open `data`, then for each position seek there and decode one block. Returns the first sample found at each."
+function seeks(data::Vector{UInt8}, positions, channels)
+    s = Source(data, 0, Matrix{Int32}(undef, 65536, channels), 0, 0, 0, NTuple{3,Int}[], 0); first = Int32[]
+    d = @ccall libflac.FLAC__stream_decoder_new()::Ptr{Cvoid}
+    try
+        GC.@preserve s begin
+            r = @ccall libflac.FLAC__stream_decoder_init_stream(d::Ptr{Cvoid},
+                @cfunction(_read, Cint, (Ptr{Cvoid}, Ptr{UInt8}, Ptr{Csize_t}, Ptr{Cvoid}))::Ptr{Cvoid}, @cfunction(_sseek, Cint, (Ptr{Cvoid}, UInt64, Ptr{Cvoid}))::Ptr{Cvoid},
+                @cfunction(_stell, Cint, (Ptr{Cvoid}, Ptr{UInt64}, Ptr{Cvoid}))::Ptr{Cvoid}, @cfunction(_slen, Cint, (Ptr{Cvoid}, Ptr{UInt64}, Ptr{Cvoid}))::Ptr{Cvoid},
+                @cfunction(_seof, Cint, (Ptr{Cvoid}, Ptr{Cvoid}))::Ptr{Cvoid}, @cfunction(_got, Cint, (Ptr{Cvoid}, Ptr{UInt32}, Ptr{Ptr{Int32}}, Ptr{Cvoid}))::Ptr{Cvoid},
+                C_NULL::Ptr{Cvoid}, @cfunction(_err, Cvoid, (Ptr{Cvoid}, Cint, Ptr{Cvoid}))::Ptr{Cvoid}, pointer_from_objref(s)::Ptr{Cvoid})::Cint
+            r == 0 || error("libFLAC decoder: init status $r")
+            Bool(@ccall libflac.FLAC__stream_decoder_process_until_end_of_metadata(d::Ptr{Cvoid})::Cint) || error("libFLAC: no metadata")
+            for at in positions
+                s.frames = 0
+                Bool(@ccall libflac.FLAC__stream_decoder_seek_absolute(d::Ptr{Cvoid}, at::UInt64)::Cint) || error("libFLAC: seek failed")
+                push!(first, s.out[1, 1])
+            end
+        end
+    finally
+        @ccall libflac.FLAC__stream_decoder_delete(d::Ptr{Cvoid})::Cvoid
+    end
+    return first
+end
 end
