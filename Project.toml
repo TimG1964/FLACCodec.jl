@@ -1,0 +1,14 @@
+name = "PureFLAC"
+uuid = "1dc3eb79-69bc-4d6c-98c9-9ac382e0270e"
+version = "0.1.0-DEV"
+authors = ["Tim Gebbels"]
+
+[deps]
+CRC32c = "8bf52ea8-c179-5cab-976a-9e18b702a9bc"
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+MD5 = "6ac74813-4b46-53a4-afec-0b5dc9d7885c"
+SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
+
+[compat]
+MD5 = "0.2.4"
+julia = "1.10"
