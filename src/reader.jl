@@ -97,6 +97,8 @@ function AudioReader(d::FlacDecoder, owned)
     i = d.info
     AudioReader(d, :flac, i.samplerate, i.channels, i.bits, Int32, i.frames == 0 ? nothing : i.frames, d.metadata, owned, true)
 end
+AudioReader(d::WavDecoder{T}, owned) where {T} = AudioReader(d, :wav, d.format.samplerate, d.format.channels, d.format.bits, T,
+    d.frames == typemax(Int64) ? nothing : d.frames, d.metadata, owned, true)
 
 function make_reader(io::IO, owned; check, validbits=:header, problems=nothing)
     validbits in (:header, :container) || throw(ArgumentError("validbits must be :header or :container"))
@@ -134,6 +136,7 @@ const Source = Union{AbstractString,IO}
 Read audio in pieces, in memory that does not depend on its length. The first form closes the reader when `f` returns.
 
 A reader `r` has `samplerate`, `channels`, `bits`, `sampletype`, `frames` (`nothing` if unknown), `format` and `metadata`.
+Tags after the samples of a WAV are added only at the end if the source cannot seek.
 
 - `read(r, n)`: the next `n` frames as a frames × channels matrix. It is shorter at the end, and has 0 rows after that.
 - `read!(r, block)`: fill an existing matrix and return the number of frames read. Allocates nothing per call.

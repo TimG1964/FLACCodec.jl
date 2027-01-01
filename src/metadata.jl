@@ -15,7 +15,7 @@ struct Tags
     pairs::Vector{Pair{String,String}}
 end
 Tags() = Tags(Pair{String,String}[])
-Tags(pairs...) = (t = Tags(); foreach(p -> push!(t, p), pairs); t)
+Tags(pairs::Pair...) = (t = Tags(); foreach(p -> push!(t, p), pairs); t)
 
 lowerbyte(c::UInt8) = 0x41 <= c <= 0x5a ? c | 0x20 : c
 samename(a, b) = ncodeunits(a) == ncodeunits(b) && all(lowerbyte(x) == lowerbyte(y) for (x, y) in zip(codeunits(a), codeunits(b)))

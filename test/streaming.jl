@@ -1,26 +1,4 @@
 # Any reads and seeks must give the same as slicing the whole file.
-"A stream that cannot seek and gives its bytes in small pieces, like a pipe."
-mutable struct Drip <: IO; data::Vector{UInt8}; at::Int; end
-Base.eof(s::Drip) = s.at >= length(s.data)
-Base.bytesavailable(s::Drip) = min(777, length(s.data) - s.at)
-Base.read(s::Drip, ::Type{UInt8}) = (s.at += 1; s.data[s.at])
-Base.isopen(::Drip) = true
-Base.seek(::Drip, _) = error("cannot seek"); Base.position(::Drip) = error("no position")
-
-function walk(rng, r, x, steps)
-    n = size(x, 1); ok = true; at = 0
-    for _ in 1:steps
-        if rand(rng) < 0.5
-            at = rand(rng) < 0.1 ? rand(rng, (0, n)) : rand(rng, 0:n); seek(r, at)
-        end
-        k = rand(rng, (0, 1, 7, 500, 4096, 10_000))
-        ok &= position(r) == at && read(r, k) == x[at+1:min(at + k, n), :]
-        at = min(at + k, n)
-        ok &= eof(r) == (at == n)
-    end
-    return ok
-end
-
 @testset "streaming and seeking" begin
     rng = Xoshiro(SEED + 2)
     n = 120_000; x = Dict(signals(rng, n, 2, 16))["music"]; raw = LibFLAC.encode(x, 44100, 16)

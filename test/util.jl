@@ -84,3 +84,43 @@ end
 readbytes(x; kw...) = read_audio(IOBuffer(Vector{UInt8}(x)); kw...)
 quietly(f) = Base.CoreLogging.with_logger(f, Base.CoreLogging.NullLogger())
 ours(x, rate, bits; kw...) = (io = IOBuffer(); write_audio(io, x, rate; bits, format=:flac, kw...); take!(io))
+
+# ---- streams with limits ----
+"A stream that cannot seek and gives its bytes in small pieces, like a pipe."
+mutable struct Drip <: IO; data::Vector{UInt8}; at::Int; end
+Base.eof(s::Drip) = s.at >= length(s.data)
+Base.bytesavailable(s::Drip) = min(777, length(s.data) - s.at)
+Base.read(s::Drip, ::Type{UInt8}) = (s.at += 1; s.data[s.at])
+Base.isopen(::Drip) = true
+Base.seek(::Drip, _) = error("cannot seek"); Base.position(::Drip) = error("no position")
+"The writing end of a pipe."
+struct Pipeish <: IO; out::IOBuffer; end
+Base.unsafe_write(p::Pipeish, q::Ptr{UInt8}, n::UInt) = unsafe_write(p.out, q, n)
+Base.write(p::Pipeish, b::UInt8) = write(p.out, b)
+"A huge file: some bytes, then zeros."
+mutable struct Virtual <: IO; head::Vector{UInt8}; size::Int64; at::Int64; end
+Base.eof(s::Virtual) = s.at >= s.size
+Base.bytesavailable(s::Virtual) = Int(min(s.size - s.at, 1 << 20))
+Base.read(s::Virtual, ::Type{UInt8}) = (s.at += 1; s.at <= length(s.head) ? s.head[s.at] : 0x00)
+Base.position(s::Virtual) = s.at; Base.seek(s::Virtual, n::Integer) = (s.at = n; s); Base.seekend(s::Virtual) = (s.at = s.size; s)
+
+function walk(rng, r, x, steps)
+    n = size(x, 1); ok = true; at = 0
+    for _ in 1:steps
+        if rand(rng) < 0.5
+            at = rand(rng) < 0.1 ? rand(rng, (0, n)) : rand(rng, 0:n); seek(r, at)
+        end
+        k = rand(rng, (0, 1, 7, 500, 4096, 10_000))
+        ok &= position(r) == at && read(r, k) == x[at+1:min(at + k, n), :]
+        at = min(at + k, n)
+        ok &= eof(r) == (at == n)
+    end
+    return ok
+end
+
+# ---- WAV files in pieces ----
+le(x...) = reduce(vcat, [collect(reinterpret(UInt8, [htol(v)])) for v in x]; init=UInt8[])
+chunk(id, data; len=length(data), pad=isodd(length(data))) = [Vector{UInt8}(id); le(UInt32(len)); data; zeros(UInt8, pad)]
+riff(chunks...; id="RIFF", size=4 + sum(length, chunks)) = [Vector{UInt8}(id); le(UInt32(size)); b"WAVE"; chunks...]
+fmt(code, ch, bits; rate=44100, width=cld(bits, 8), ext=nothing, mask=0x3) = chunk("fmt ", [le(UInt16(ext === nothing ? code : 0xfffe), UInt16(ch), UInt32(rate),
+    UInt32(rate * ch * width), UInt16(ch * width), UInt16(ext === nothing ? bits : 8width)); ext === nothing ? UInt8[] : [le(UInt16(22), UInt16(ext), UInt32(mask), UInt16(code)); PureFLAC.SUBTYPE]])

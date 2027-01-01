@@ -1,9 +1,4 @@
 # The writing functions: pieces, threads, files, seek tables and wrong calls.
-"A stream that cannot seek, like a pipe."
-struct Pipeish <: IO; out::IOBuffer; end
-Base.unsafe_write(p::Pipeish, q::Ptr{UInt8}, n::UInt) = unsafe_write(p.out, q, n)
-Base.write(p::Pipeish, b::UInt8) = write(p.out, b)
-
 @testset "writing" begin
     rng = Xoshiro(SEED + 4)
     x = Dict(signals(rng, 150_000, 2, 24))["music"]; n = size(x, 1)
