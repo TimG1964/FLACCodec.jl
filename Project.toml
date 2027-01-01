@@ -1,6 +1,6 @@
 name = "FLACCodec"
 uuid = "4ea70112-51ab-488b-a935-dacf1f6ef528"
-version = "0.1.0-DEV"
+version = "0.1.0"
 authors = ["Tim Gebbels"]
 
 [deps]
