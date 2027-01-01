@@ -1,0 +1,17 @@
+[deps]
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+Downloads = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
+FFMPEG_jll = "b22a6f82-2f65-5046-a5b2-351ab43fb4e5"
+FLAC_jll = "1d38b3a6-207b-531b-80e8-c83f48dafa73"
+JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+WAV = "8149f6b0-98f6-5db9-b78f-408fbbb8ef88"
+libsndfile_jll = "5bf562c0-5a39-5b4f-b979-f64ac885830c"
+
+[compat]
+Aqua = "0.8"
+Documenter = "1"
+WAV = "1.2"

@@ -65,7 +65,7 @@ end
 atleast!(v::Vector, n) = length(v) < n ? resize!(v, n) : v
 
 "Weights that taper to zero over a quarter of the length at each end (a Tukey window)."
-function taper(n)
+function taper(n::Int)
     w = ones(n)
     k = n ÷ 4
     for i in 1:k
@@ -73,7 +73,7 @@ function taper(n)
     end
     return w
 end
-function set_windows!(e::Encoder, n)
+function set_windows!(e::Encoder, n::Int)
     e.windowsize == n && return
     empty!(e.windows)
     for parts in 1:e.level.parts, p in 1:parts
@@ -85,7 +85,7 @@ function set_windows!(e::Encoder, n)
 end
 
 "Load `n` samples after the first `skip`, moving out any low bits that are always zero."
-function load!(t::Track, src::Vector{Int32}, skip, n, bits)
+function load!(t::Track, src::Vector{Int32}, skip::Int, n::Int, bits::Int)
     checkbounds(src, skip+1:skip+n)
     first = src[skip+1]
     any, differ = zero(Int32), zero(Int32)
@@ -182,13 +182,13 @@ Residuals of a predictor of order N, zigzag coded into `z`. Returns the largest 
         return top
     end
 end
-function residual!(k::Coding, x, n, c::Vector{Int})
+function residual!(k::Coding, x::Vector{Float64}, n::Int, c::Vector{Int})
     s = exp2(-k.shift)
     Base.Cartesian.@nif 12 d -> (k.order == d) d -> residual!(k.z, x, n, ntuple(j -> c[j] * s, Val(d)))
 end
 
 "Choose the partition order for the residual in `k.z`, and add up the size. Each partition has its own Rice parameter."
-function partition!(k::Coding, n, porder)
+function partition!(k::Coding, n::Int, porder::Int)
     z, sums = k.z, k.sums
     while porder > 0 && (n & ((1 << porder) - 1) != 0 || n >> porder <= k.order)
         porder -= 1
@@ -231,7 +231,7 @@ end
 end
 
 "Evaluate the coding in `t.trial`, and keep it if it is the smallest yet."
-function consider!(t::Track, n, c, porder, extra)
+function consider!(t::Track, n::Int, c, porder::Int, extra::Int)
     k = t.trial
     top = c isa Tuple ? residual!(k.z, t.x, n, c) : residual!(k, t.x, n, c)
     top < 2147483647 || return
@@ -242,7 +242,7 @@ function consider!(t::Track, n, c, porder, extra)
     return
 end
 
-function plan!(e::Encoder, t::Track, n)
+function plan!(e::Encoder, t::Track, n::Int)
     b = t.best
     b.order = 0
     if t.constant
@@ -346,7 +346,7 @@ function quantise!(k::Coding, lpc, o, precision)
     return true
 end
 
-function write_subframe!(w::BitWriter, t::Track, n)
+function write_subframe!(w::BitWriter, t::Track, n::Int)
     k, x = t.best, t.x
     type = k.kind == :constant ? 0 : k.kind == :verbatim ? 1 : k.kind == :fixed ? 8 + k.order : 31 + k.order
     put!(w, UInt64(type << 1 | (t.wasted > 0)), 8)

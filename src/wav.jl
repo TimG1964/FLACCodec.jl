@@ -319,7 +319,7 @@ function wav_header(d::WavEncoder, frames::Int64)
     if d.extensible
         u2(22)
         u2(f.bits)
-        u4(f.mask)
+        u4(something(f.mask, UInt32(0)))
         u2(code)
         write(body, SUBTYPE)
     elseif f.float

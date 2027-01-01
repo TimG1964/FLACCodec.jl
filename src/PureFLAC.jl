@@ -5,6 +5,7 @@ module PureFLAC
 
 using MD5: MD5_CTX
 using SHA: update!, digest!
+using PrecompileTools: @compile_workload, @setup_workload
 
 export read_audio, write_audio, audio_info, verify, open_audio, create_audio, Audio, AudioFormatError
 
@@ -22,5 +23,6 @@ include("id3.jl")
 include("wav.jl")
 include("reader.jl")
 include("writer.jl")
+include("precompile.jl")
 
 end

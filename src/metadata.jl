@@ -257,13 +257,14 @@ function blocks_of(m::Metadata)
         write(b, p.data)
         push!(out, (PICTURE, take!(b)))
     end
-    m.cuesheet === nothing || push!(out, (CUESHEET, cuesheet_block(m.cuesheet)))
+    sheet = m.cuesheet
+    sheet === nothing || push!(out, (CUESHEET, cuesheet_block(sheet)))
     append!(out, [(b.type, b.data) for b in m.other])
     return out
 end
-function comment_block(tags)
+function comment_block(tags::Tags)
     b = IOBuffer()
-    text(s) = write(b, htol(UInt32(ncodeunits(s))), s)
+    text(s::String) = write(b, htol(UInt32(ncodeunits(s))), s)
     text(VENDOR)
     write(b, htol(UInt32(length(tags))))
     foreach(p -> text(p.first * "=" * p.second), tags)
