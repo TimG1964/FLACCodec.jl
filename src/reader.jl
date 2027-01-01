@@ -239,7 +239,7 @@ function Base.seek(r::AudioReader, n::Integer)
 end
 
 """
-    read_audio(source; check = true, damaged = :throw, validbits = :header, maxbytes = Sys.total_memory() ÷ 2) -> Audio
+    read_audio(source; check = true, damaged = :throw, validbits = :header, maxbytes) -> Audio
 
 Read all the audio in `source`, a path or a readable `IO`. FLAC and WAV (including RF64) are recognised by content, not by
 name. An `IO` need not be seekable and is not closed. It may be read past the end of the audio.
@@ -249,11 +249,12 @@ name. An `IO` need not be seekable and is not closed. It may be read past the en
   decoded. Lost stretches of known length become silence, so that later audio keeps its position. `a.report` lists them.
 - `validbits`: a WAV can declare fewer significant bits than it stores. `:header` trusts the declaration, and throws if the
   spare bits are not zero, because dropping them would lose data. `:container` returns every stored bit.
-- `maxbytes`: the most memory the samples may take. Larger audio throws; use [`open_audio`](@ref).
+- `maxbytes`: the most memory the samples may take. Larger audio throws; use [`open_audio`](@ref). The default is half the
+  computer's memory, or 1 GiB on 32-bit Julia.
 
 A FLAC stream whose sample rate, channels or bit depth change part-way is unsupported and throws.
 """
-function read_audio(source::Source; check::Bool=true, damaged::Symbol=:throw, validbits::Symbol=:header, maxbytes::Integer=Sys.total_memory() ÷ 2)
+function read_audio(source::Source; check::Bool=true, damaged::Symbol=:throw, validbits::Symbol=:header, maxbytes::Integer=default_maxbytes())
     damaged in (:throw, :recover) || throw(ArgumentError("damaged must be :throw or :recover"))
     r = make_reader(source, nothing; check, validbits, problems=damaged == :recover ? Problem[] : nothing)
     try
@@ -264,6 +265,7 @@ function read_audio(source::Source; check::Bool=true, damaged::Symbol=:throw, va
         close(r)
     end
 end
+default_maxbytes() = Sys.WORD_SIZE == 32 ? Int64(1) << 30 : (Sys.total_memory() ÷ 2) % Int64
 function read_all(r::AudioReader{T}, maxbytes::Int64) where {T}
     most = maxbytes ÷ (sizeof(T) * r.channels)
     toobig(n) = badformat("the audio needs more than the $maxbytes bytes allowed by maxbytes")

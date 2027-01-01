@@ -77,8 +77,8 @@ wavbytes(x, rate=44100; kw...) = (io = IOBuffer(); write_audio(io, x, rate; form
         @test ok(riff(f, d16))
         @test ok(riff(chunk("odd ", UInt8[1, 2, 3]), f, chunk("LIST", UInt8[1, 2, 3, 4, 5]), d16, chunk("junk", UInt8[9])))
         @test ok(riff(chunk("odd ", UInt8[1, 2, 3]; pad=false), f, d16))                # the pad byte was left out
-        for size in (0, 5, 2^32 - 1); @test ok(riff(f, d16; size)); end                  # the RIFF size is not needed
-        unknown = riff(f, chunk("data", d16[9:end]; len=2^32 - 1)); @test ok(unknown)     # as written to a pipe
+        for size in (0, 5, Int64(2)^32 - 1); @test ok(riff(f, d16; size)); end                  # the RIFF size is not needed
+        unknown = riff(f, chunk("data", d16[9:end]; len=Int64(2)^32 - 1)); @test ok(unknown)     # as written to a pipe
         @test wfails(riff(f, chunk("data", d16[9:end]; len=12)), "ends after 2 of 3 frames")
         @test quietly(() -> readbytes(riff(f, chunk("data", d16[9:end]; len=12)); damaged=:recover)).samples == want
         @test outcome(() -> read_audio(Drip(riff(f, chunk("data", d16[9:end]; len=12)), 0))) == "the audio ends after 2 of 3 frames"
@@ -87,12 +87,12 @@ wavbytes(x, rate=44100; kw...) = (io = IOBuffer(); write_audio(io, x, rate; form
         @test size(readbytes(riff(f, chunk("data", UInt8[]))).samples) == (0, 2)
         @test wfails(riff(d16), "format chunk is missing"); @test wfails(riff(f), "no data chunk")
         @test wfails(riff(fmt(7, 1, 8), d16), "unsupported WAV format code 7"); @test wfails(riff(fmt(1, 1, 64), d16), "64-bit integer"); @test wfails(riff(fmt(3, 1, 16), d16), "16-bit float")
-        @test wfails(riff(fmt(1, 0, 16), d16), "zero in it"); @test wfails(riff(fmt(1, 1, 16; width=3), d16), "contradicts")
+        @test wfails(riff(fmt(1, 2, 16; rate=Int64(2)^32 - 1), d16), "unsupported sample rate"); @test wfails(riff(fmt(1, 0, 16), d16), "zero in it"); @test wfails(riff(fmt(1, 1, 16; width=3), d16), "contradicts")
         @test wfails([b"RIFF"; 1; 0; 0; 0; b"AVI "; zeros(UInt8, 50)], "not WAV")
     end
     @testset "RF64" begin
         ds(n, data) = chunk("ds64", le(UInt64(100), UInt64(data), UInt64(n), UInt32(0)))
-        a = readbytes(riff(ds(2, 8), fmt(1, 2, 16), chunk("data", d16[9:end]; len=2^32 - 1); id="RF64", size=2^32 - 1)); @test a.samples == [1 -2; 3 -4]
+        a = readbytes(riff(ds(2, 8), fmt(1, 2, 16), chunk("data", d16[9:end]; len=Int64(2)^32 - 1); id="RF64", size=Int64(2)^32 - 1)); @test a.samples == [1 -2; 3 -4]
         # Made small enough to test by lowering the limit at which the writer changes to RF64.
         x = signals(rng, 1001, 1, 24)[6].second; m = PureFLAC.Metadata(tags=PureFLAC.Tags("TITLE" => "t"))
         for frames in (nothing, 1001), limit in (2000, 10^6)
@@ -102,10 +102,10 @@ wavbytes(x, rate=44100; kw...) = (io = IOBuffer(); write_audio(io, x, rate; form
             limit == 2000 && mktempdir(d -> (p = joinpath(d, "x.wav"); write(p, raw); @test sndread(p, Int32)[1] == x .<< 8))
         end
         # A 6 GB file that exists only as its header, with zeros after it.
-        big = riff(ds(3 * 10^9, 6 * 10^9), fmt(1, 1, 16), chunk("data", UInt8[]; len=2^32 - 1); id="RF64", size=2^32 - 1)
-        source() = Virtual(big, length(big) + 6 * 10^9, 0)
-        @test audio_info(source()).frames == 3 * 10^9
-        open_audio(source()) do r; seek(r, 3 * 10^9 - 5); @test size(read(r, 100)) == (5, 1) && eof(r); end
+        big = riff(ds(3 * Int64(10)^9, 6 * Int64(10)^9), fmt(1, 1, 16), chunk("data", UInt8[]; len=Int64(2)^32 - 1); id="RF64", size=Int64(2)^32 - 1)
+        source() = Virtual(big, length(big) + 6 * Int64(10)^9, 0)
+        @test audio_info(source()).frames == 3 * Int64(10)^9
+        open_audio(source()) do r; seek(r, 3 * Int64(10)^9 - 5); @test size(read(r, 100)) == (5, 1) && eof(r); end
     end
     @testset "streaming" begin
         x = signals(rng, 30_000, 3, 24)[8].second; raw = wavbytes(x; bits=24, metadata=PureFLAC.Metadata(tags=PureFLAC.Tags("TITLE" => "t", "MOOD" => "calm")))

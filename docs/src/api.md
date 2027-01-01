@@ -1,5 +1,9 @@
 # API
 
+```@docs
+PureFLAC
+```
+
 ## Exported
 
 ```@docs

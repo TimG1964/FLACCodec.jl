@@ -123,4 +123,4 @@ le(x...) = reduce(vcat, [collect(reinterpret(UInt8, [htol(v)])) for v in x]; ini
 chunk(id, data; len=length(data), pad=isodd(length(data))) = [Vector{UInt8}(id); le(UInt32(len)); data; zeros(UInt8, pad)]
 riff(chunks...; id="RIFF", size=4 + sum(length, chunks)) = [Vector{UInt8}(id); le(UInt32(size)); b"WAVE"; chunks...]
 fmt(code, ch, bits; rate=44100, width=cld(bits, 8), ext=nothing, mask=0x3) = chunk("fmt ", [le(UInt16(ext === nothing ? code : 0xfffe), UInt16(ch), UInt32(rate),
-    UInt32(rate * ch * width), UInt16(ch * width), UInt16(ext === nothing ? bits : 8width)); ext === nothing ? UInt8[] : [le(UInt16(22), UInt16(ext), UInt32(mask), UInt16(code)); PureFLAC.SUBTYPE]])
+    (rate * ch * width) % UInt32, UInt16(ch * width), UInt16(ext === nothing ? bits : 8width)); ext === nothing ? UInt8[] : [le(UInt16(22), UInt16(ext), UInt32(mask), UInt16(code)); PureFLAC.SUBTYPE]])

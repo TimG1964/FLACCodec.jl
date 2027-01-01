@@ -86,6 +86,7 @@ struct SeekPoint
     frames::Int
 end
 
+"A point in a `CueTrack`: its `offset` in samples and its `number`."
 struct CueIndex
     offset::Int64
     number::Int
@@ -99,6 +100,7 @@ struct CueTrack
     preemphasis::Bool
     indices::Vector{CueIndex}
 end
+"The layout of a disc: its `catalogue` number, samples of `leadin`, whether it is a `cd`, and its `tracks`, the last being the lead-out."
 struct CueSheet
     catalogue::String
     leadin::Int64
