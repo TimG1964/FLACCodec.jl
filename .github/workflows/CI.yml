@@ -44,6 +44,10 @@ jobs:
           enableCrossOsArchive: true
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
+        with:
+          # On Dependabot's Julia pull requests the default insists on the newest version of everything, and the newest JET needs a
+          # later Julia than 1.10.
+          force_latest_compatible_version: ${{ matrix.version == '1.10' && 'false' || 'auto' }}
   docs:
     runs-on: ubuntu-latest
     permissions:
